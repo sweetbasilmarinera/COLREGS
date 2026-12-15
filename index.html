@@ -1481,9 +1481,9 @@ function sim(inst,act){
 /* ---------- drawing ---------- */
 function X(x){return (OX+x*S).toFixed(1)}
 function Y(y){return (OY-y*S).toFixed(1)}
-function hull(kind,fill){
+function hull(kind,fill,hd,wind){
   var p='<polygon points="0,-13 6.5,10 -6.5,10" fill="'+fill+'" stroke="#fff" stroke-width="1.5"/>';
-  if(kind==="sail")p+='<path d="M0 -6 L0 6 L5 6 Z" fill="#fff" opacity=".9"/>';
+  if(kind==="sail"){var lee=1;if(wind!=null&&hd!=null){var rel=(((wind-hd)%360)+360)%360;lee=(rel>0&&rel<180)?-1:1}p+='<path d="M0 -6 L0 6 L'+(5*lee)+' 6 Z" fill="#fff" opacity=".9"/>'}
   if(kind==="fish")p+='<path d="M-4 -3 L4 -3 L0 2 Z M-4 7 L4 7 L0 2 Z" fill="#000"/>';
   if(kind==="anch")p+='<circle cx="0" cy="0" r="3" fill="none" stroke="#000" stroke-width="1.6"/>';
   if(kind==="nuc")p+='<circle cx="0" cy="-3" r="2" fill="#000"/><circle cx="0" cy="3" r="2" fill="#000"/>';
@@ -1526,11 +1526,11 @@ function chart(inst,i,tr,skin){
     s+='<line x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(0)+'" y2="'+Y(L)+'" stroke="'+own+'" stroke-width="1.5" stroke-dasharray="6 5"/>';
     if(inst.v>0){var Lt=inst.v*10/60;s+='<line x1="'+X(inst.px)+'" y1="'+Y(inst.py)+'" x2="'+X(inst.px+Math.sin(rad(inst.hdg))*Lt)+'" y2="'+Y(inst.py+Math.cos(rad(inst.hdg))*Lt)+'" stroke="'+oth+'" stroke-width="1.5" stroke-dasharray="6 5"/>'}
   }
-  s+='<g transform="translate('+X(f.ox)+' '+Y(f.oy)+') rotate('+f.oh.toFixed(1)+')">'+hull(inst.sc.own||"power",own)+'</g>';
+  s+='<g transform="translate('+X(f.ox)+' '+Y(f.oy)+') rotate('+f.oh.toFixed(1)+')">'+hull(inst.sc.own||"power",own,f.oh,inst.sc.wind)+'</g>';
   if(fog&&!tr){
     s+='<circle cx="'+X(f.tx)+'" cy="'+Y(f.ty)+'" r="6" fill="'+oth+'"/><circle cx="'+X(f.tx)+'" cy="'+Y(f.ty)+'" r="12" fill="none" stroke="'+oth+'" opacity=".5"/>';
   }else if(!inst.none){
-    s+='<g transform="translate('+X(f.tx)+' '+Y(f.ty)+') rotate('+f.th.toFixed(1)+')">'+hull(inst.sc.oth.kind,oth)+'</g>';
+    s+='<g transform="translate('+X(f.tx)+' '+Y(f.ty)+') rotate('+f.th.toFixed(1)+')">'+hull(inst.sc.oth.kind,oth,f.th,inst.sc.wind)+'</g>';
   }
   s+='<g font-family="system-ui,sans-serif" font-size="11" font-weight="700"><text x="'+(+X(f.ox)+12)+'" y="'+(+Y(f.oy)+22)+'" fill="'+own+'">You</text>';
   if(!inst.none)s+='<text x="'+Math.min(300,+X(f.tx)+12)+'" y="'+(+Y(f.ty)-12)+'" fill="'+oth+'">'+(fog&&!tr?"Contact":"Other")+'</text>';
@@ -1710,7 +1710,7 @@ app.addEventListener("click",function(e){
 /* ---------- test hooks ---------- */
 window.__game={SC:SC,build:build,sim:sim,solve:solve,R:R};
 load();home();
-var RULEMAP={10:["t1","t2","t3","t4"],13:["x4","x5","t4"],14:["x3"],15:["x1","x2","t1"],16:["x1","x2"],17:["x1","x2"],18:["x6","x7","x8"],19:["f1","f2"]};
+var RULEMAP={9:["c1","c2","c3"],10:["t1","t2","t3","t4"],12:["x10","x11"],13:["x4","x5","t4","c3"],14:["x3"],15:["x1","x2","t1"],16:["x1","x2","x10"],17:["x1","x2","x12"],18:["x6","x7","x8","x9","n5"],19:["f1","f2","f3"],26:["n5"],30:["n6"],34:["x12","c1","c2","c3"]};
 function tier(id){var r=P.s[id];if(!r||!(r.ok>0))return 0;return r.box>=4?5:r.box>=2?3:1}
 return {
  score:function(){var t=[0,0,0];SC.forEach(function(s){var v=tier(s.id);if(v===5)t[0]++;else if(v===3)t[1]++;else if(v===1)t[2]++});return{pts:t[0]*5+t[1]*3+t[2],max:SC.length*5,tiers:t,total:SC.length,solved:t[0]+t[1]+t[2]}},
